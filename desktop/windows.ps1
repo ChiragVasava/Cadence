@@ -91,7 +91,12 @@ try{
  $form.add_Resize({if($form.WindowState -eq 'Minimized'){Hide-CadenceWindow}})
  $form.add_FormClosing({if(!$script:quitting -and $_.CloseReason -eq 'UserClosing'){$_.Cancel=$true;Hide-CadenceWindow}})
  $view.add_CoreWebView2InitializationCompleted({
- if(!$_.IsSuccess){Write-Host $_.InitializationException;Stop-CadencePlayer;return}
+ if(!$_.IsSuccess){
+  if($Smoke){Write-Host $_.InitializationException}
+  else{[void][Windows.Forms.MessageBox]::Show($_.InitializationException.Message,'Cadence')}
+  Stop-CadencePlayer
+  return
+ }
  $core=$view.CoreWebView2
  $core.Settings.AreDefaultContextMenusEnabled=$false
  $core.Settings.AreDevToolsEnabled=$false
@@ -104,7 +109,8 @@ try{
  switch($_.TryGetWebMessageAsString()){
  'test-hide' {$form.Close()}
  'test-show' {
-  Write-Host "Hidden on close:" (!$form.Visible)
+  $script:hiddenOnClose=!$form.Visible
+  Write-Host "Hidden on close:" $script:hiddenOnClose
   $script:second=Start-Process -FilePath "$PSHOME\powershell.exe" -WindowStyle Hidden -ArgumentList ('-NoProfile -STA -File "'+$PSScriptRoot+'\windows.ps1" -Smoke') -PassThru
   $menu.Items[3].PerformClick()
  }
@@ -127,6 +133,10 @@ try{
  Write-Host $core.DocumentTitle
  $restored=$form.Visible -and $script:second.HasExited -and $script:second.ExitCode -eq 0
  Write-Host "Restored by second launch:" $restored
+ if($script:done){
+  $result=$core.DocumentTitle | ConvertFrom-Json
+  $script:smokePassed=$script:hiddenOnClose -and $restored -and !$result.failure
+ }
  $image=[IO.File]::Create("$PWD\.smoke\screen.png")
  $task=$core.CapturePreviewAsync([Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat]::Png,$image)
  while(!$task.IsCompleted){[Windows.Forms.Application]::DoEvents()}
@@ -136,6 +146,7 @@ try{
  $timer.Start()
  }
  [Windows.Forms.Application]::Run($form)
+ if($Smoke -and !$script:smokePassed){throw 'Cadence desktop smoke test failed. See results above.'}
 } catch {
  if($Smoke){throw}
  [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Cadence')

@@ -1,6 +1,6 @@
 # Cadence — offline folder music player
 
-**Double-click [Cadence.lnk](./Cadence.lnk) in File Explorer.** Keep the project together. If you move it, recreate the shortcut with `npm.cmd run shortcut`. This PC already has Node 24 and Microsoft Edge WebView2.
+**Double-click [Cadence.lnk](./Cadence.lnk) in File Explorer.** Keep the project together. After moving or renaming the folder, run `npm.cmd run shortcut` from the new location to repair both shortcuts. Windows builds also repair them automatically. This PC already has Node 24 and Microsoft Edge WebView2.
 
 **Can't find the player?** Double-click Cadence again to restore its existing window. To stop playback and exit even when hidden, double-click [Quit Cadence.lnk](<./Quit Cadence.lnk>). Closing or minimizing sends Cadence to the notification area and keeps music playing. The Windows host runs under PowerShell and Node.js; do not end unrelated processes in Task Manager.
 
@@ -21,11 +21,10 @@
 Use 64-bit Windows, Node.js 24 LTS, npm, Windows PowerShell 5.1 and Microsoft Edge WebView2 Evergreen. The Microsoft-signed WebView2 SDK components are included. For a clean setup from the supplied project:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\Chirag Vasava\Downloads\Personal\Final Projects\Music_Player'
+Set-Location -LiteralPath 'C:\Users\Chirag Vasava\Downloads\Personal\Final Projects\Cadence'
 code .
 npm.cmd ci
 npm.cmd run build
-npm.cmd run shortcut
 npm.cmd run windows
 ```
 
@@ -51,7 +50,7 @@ Codec support depends on the contents of each file and the host decoder. The FLA
 ## Complete project structure
 
 ```text
-Music_Player/
+Cadence/
 ├── Cadence.lnk                   Windows shortcut (generated)
 ├── Quit Cadence.lnk              stop and exit shortcut (generated)
 ├── README.md

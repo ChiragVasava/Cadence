@@ -49,6 +49,37 @@
     result.newestFirst = queue.every(
       (date, i) => i === 0 || queue[i - 1] >= date,
     );
+    const search = document.querySelector('input[type="search"]');
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set;
+    setValue.call(search, "cadence-no-match-" + Date.now());
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(100);
+    result.search =
+      !!document.querySelector(".empty") && !document.querySelector(".track");
+    search.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await wait(150);
+    result.search =
+      result.search && !search.value && !!document.querySelector(".track");
+    const session = () => JSON.parse(localStorage.session);
+    const before = session();
+    click('[aria-label="Queue"]');
+    await wait(150);
+    click('[aria-label="Move down"]');
+    await wait(100);
+    const next = before.ids.indexOf(before.current) + 1;
+    result.reorder = session().ids[next] === before.ids[next + 1];
+    click('[aria-label="Remove"]');
+    await wait(100);
+    result.remove =
+      session().ids.length === before.ids.length - 1 &&
+      !session().ids.includes(before.ids[next + 1]) &&
+      session().current === before.current;
+    click('[aria-label="Close queue"]');
     const item = document.querySelector(".track img");
     if (item) {
       item.click();
@@ -81,6 +112,19 @@
         }
       }
     }
+    if (
+      !result.startedPaused ||
+      !result.newestFirst ||
+      !result.search ||
+      !result.reorder ||
+      !result.remove ||
+      result.traySkip !== 1 ||
+      result.god[1] !== "playing" ||
+      result.krishna[1] !== "playing" ||
+      result.hidden[0] !== "playing" ||
+      !(Number(result.hidden[1]) > 0)
+    )
+      throw Error("Desktop playback or controls check failed");
   } catch (e) {
     result.failure = String(e);
   }

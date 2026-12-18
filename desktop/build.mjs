@@ -1,4 +1,5 @@
 import { build } from "esbuild-wasm";
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import postcss from "postcss";
 import tailwind from "tailwindcss";
@@ -23,3 +24,15 @@ await build({
   platform: "browser",
   define: { "process.env.NODE_ENV": '"production"' },
 });
+
+// Windows stores absolute paths in both shortcuts, even after a folder move.
+if (process.platform === "win32") {
+  execFileSync(
+    "powershell.exe",
+    ["-NoProfile", "-File", "desktop/shortcut.ps1"],
+    {
+      stdio: "inherit",
+      windowsHide: true,
+    },
+  );
+}
