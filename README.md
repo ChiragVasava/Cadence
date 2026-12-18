@@ -4,6 +4,9 @@
 
 ## Using the player
 
+- **Sort By** next to search chooses Date Modified, Date Added / Created, Title, Artist, Album or Duration. Dates start newest first and use Windows last-write and creation times, not the date of import. Click the arrow to reverse. Missing tags sort last. The preference survives restarts. Sorting does not interrupt playback or undo queue edits; clicking a track, folder or Play all builds the queue in the chosen order unless Shuffle is on.
+- Embedded artwork stays offline. On the first updated launch, cached songs appear while the scanner backfills timestamps and artwork. Unchanged files, including songs without covers, skip metadata extraction on later scans. The app shares identical 120 × 120 JPEGs under the profile's cover-cache directory and recreates missing thumbnails on rescan. No original audio files are changed.
+
 - Choose **English**, **Hindi**, **Gujarati**, **God** or **Krishna** to play that folder. God includes Krishna. The arrow beside God expands/collapses the tree without changing playback. All Songs includes the entire tree.
 - Ctrl+F searches title, artist, album and folder within the selected branch. Clicking a result starts the full folder queue at that song. Esc clears search and closes the queue.
 - The list-plus button plays a song next. The queue icon beside volume opens Now Playing and Up Next. Use arrows to reorder upcoming songs, X to remove, or click a title to jump. Shuffle keeps the current track. Repeat cycles off → all → one. Manual Next skips even in repeat-one.
@@ -56,6 +59,7 @@ Music_Player/
 ├── desktop/
 │   ├── backend.cjs               worker bridge, ID allowlist and byte ranges
 │   ├── library.mjs               recursive scanner, metadata and SQLite
+│   ├── covers.mjs                content-hashed JPEG thumbnail cache
 │   ├── worker.mjs                indexing thread entry point
 │   ├── decode.cjs                lossless fallback cache
 │   ├── windows.ps1               WebView2 window and tray
@@ -77,10 +81,12 @@ Music_Player/
 │   ├── main.jsx                  tree, search, track list, queue and controls
 │   ├── usePlayer.js              audio, persistence and media keys
 │   ├── queue.mjs                 folder filtering and queue logic
+│   ├── sort.mjs                  natural text, numeric and timestamp sorting
 │   ├── Landscape.jsx             SVG artwork
 │   └── style.css
 ├── tests/
 │   ├── player.test.mjs           automated tests
+│   ├── art-sort.test.mjs         migration, artwork and ordering tests
 │   ├── native.js                 muted WebView2 playback checks
 │   └── smoke.cjs                 Electron diagnostic
 ├── dist/                         generated index.html, app.js and style.css

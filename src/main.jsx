@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   AudioLines,
+  ArrowUp,
+  ArrowDown,
   ChevronRight,
   Folder,
   FolderOpen,
@@ -31,6 +33,7 @@ import {
 } from "lucide-react";
 import Landscape from "./Landscape";
 import { usePlayer } from "./usePlayer";
+import { sortOptions, preference } from "./sort.mjs";
 
 const label = (f) => f.split("/").at(-1) || "All Songs";
 const clock = (s) =>
@@ -52,10 +55,70 @@ function Button({ name, children, active, onClick, ...props }) {
   );
 }
 function Cover({ song }) {
+  const [failed, setFailed] = useState(null);
+  const cover = song?.cover;
+  // A completed rescan replaces the row object and can repair a missing JPEG.
+  if (cover && song !== failed)
+    return (
+      <img
+        key={cover}
+        className="cover"
+        width="40"
+        height="40"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        src={
+          (location.protocol === "http:" ? "./cover/" : "cadence://cover/") +
+          cover
+        }
+        onError={() => setFailed(song)}
+      />
+    );
   const hue = song ? parseInt(song.id.slice(0, 4), 16) % 360 : 15;
   return (
     <div className="cover" style={{ "--h": hue }}>
       <Music2 size={18} />
+    </div>
+  );
+}
+function SortToolbar({ sort, setSort }) {
+  const { key, descending } = sort;
+  const direction = descending ? "Descending" : "Ascending";
+  const hint = key.startsWith("date_")
+    ? descending
+      ? "Newest first"
+      : "Oldest first"
+    : key === "duration"
+      ? descending
+        ? "Longest first"
+        : "Shortest first"
+      : descending
+        ? "Z–A"
+        : "A–Z";
+  return (
+    <div className="sort-toolbar">
+      <label htmlFor="track-sort">Sort By</label>
+      <div className="sort-field">
+        <select
+          id="track-sort"
+          value={key}
+          onChange={(e) => setSort(preference(e.target.value))}
+        >
+          {Object.entries(sortOptions).map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
+      </div>
+      <Button
+        name={direction + " · " + hint + " — reverse order"}
+        onClick={() => setSort(preference(key, !descending))}
+      >
+        {descending ? <ArrowDown /> : <ArrowUp />}
+      </Button>
     </div>
   );
 }
@@ -392,7 +455,7 @@ function App() {
       if (
         e.code === "Space" &&
         !e.repeat &&
-        !e.target.closest("input,button")
+        !e.target.closest("input,button,select")
       ) {
         e.preventDefault();
         p.toggle();
@@ -459,6 +522,7 @@ function App() {
           />
           {!query && <kbd>Ctrl F</kbd>}
         </div>
+        <SortToolbar sort={p.sort} setSort={p.setSort} />
         <div className="windows">
           <Button
             name="Minimize to tray"
@@ -530,7 +594,7 @@ function App() {
           items={results}
           height={56}
           render={row}
-          reset={p.folder + "|" + query}
+          reset={[p.folder, query, p.sort.key, p.sort.descending].join("|")}
         />
         {open && <Queue p={p} close={() => setOpen(false)} />}
       </main>

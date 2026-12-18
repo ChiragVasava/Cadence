@@ -61,7 +61,10 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/x-ndjson");
     return scan();
   }
-  if (/^track\/[a-f0-9]{32}(?:\?decode=1)?$/.test(route)) {
+  if (
+    /^track\/[a-f0-9]{32}(?:\?decode=1)?$/.test(route) ||
+    /^cover\/[a-f0-9]{64}\.jpg$/.test(route)
+  ) {
     const response = await audio(
       new Request("cadence://" + route, {
         method: req.method === "HEAD" ? "HEAD" : "GET",

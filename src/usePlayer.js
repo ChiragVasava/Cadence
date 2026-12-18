@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { advance, startQueue, moveNext, inside } from "./queue.mjs";
+import { preference, sortedTracks } from "./sort.mjs";
 
 function read() {
   try {
@@ -30,6 +31,19 @@ window.addEventListener("beforeunload", rememberTime);
 
 export function usePlayer() {
   const [tracks, setTracks] = useState([]);
+  const [sort, setSort] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem("trackSort"));
+      return preference(value?.key, value?.descending);
+    } catch {
+      return preference("title");
+    }
+  });
+  useEffect(
+    () => localStorage.setItem("trackSort", JSON.stringify(sort)),
+    [sort],
+  );
+  const ordered = useMemo(() => sortedTracks(tracks, sort), [tracks, sort]);
   const [status, setStatus] = useState({ busy: true });
   const [folder, setFolder] = useState(saved.folder || "");
   const [ids, setIds] = useState([]);
@@ -43,8 +57,8 @@ export function usePlayer() {
   const ready = useRef(false);
   const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
   const list = useMemo(
-    () => tracks.filter((t) => inside(t, folder)),
-    [tracks, folder],
+    () => ordered.filter((t) => inside(t, folder)),
+    [ordered, folder],
   );
   const song = byId.get(current);
   const queue = useMemo(
@@ -81,13 +95,6 @@ export function usePlayer() {
     const unsubscribe = window.desktop.library(({ tracks, ...info }) => {
       setStatus(info);
       if (!tracks) return;
-      const compare = new Intl.Collator(undefined, {
-        numeric: true,
-        sensitivity: "base",
-      }).compare;
-      tracks.sort(
-        (a, b) => compare(a.title, b.title) || compare(a.folder, b.folder),
-      );
       setTracks(tracks);
       const valid = new Set(tracks.map((t) => t.id));
       if (!ready.current && (tracks.length || !info.busy)) {
@@ -234,11 +241,13 @@ export function usePlayer() {
   }, [playing, current]);
   return {
     tracks,
+    sort,
+    setSort,
     list,
     folder,
     select: (f) => {
       setFolder(f);
-      start(tracks.filter((t) => inside(t, f)));
+      start(ordered.filter((t) => inside(t, f)));
     },
     status,
     rescan: () => {

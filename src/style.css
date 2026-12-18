@@ -59,6 +59,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 header button,
+.sort-toolbar,
 .search {
   app-region: no-drag;
 }
@@ -78,6 +79,7 @@ header button,
   align-items: center;
 }
 .brand {
+  flex-shrink: 0;
   width: var(--side);
   padding-left: 23px;
   font-size: 21px;
@@ -92,6 +94,7 @@ header button,
   stroke-width: 2.6;
 }
 .search {
+  min-width: 140px;
   background: #24242b;
   border-radius: 9px;
   padding: 0 12px;
@@ -101,6 +104,49 @@ header button,
   color: var(--muted);
   margin-left: 25px;
   border: 1px solid var(--line);
+}
+.sort-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sort-field {
+  position: relative;
+}
+.sort-field select,
+.sort-toolbar .icon {
+  background: #24242b;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.sort-field select {
+  appearance: none;
+  cursor: pointer;
+  padding: 0 32px 0 12px;
+  color: #eeeef1;
+}
+.sort-field select:focus-visible,
+.sort-field select:hover {
+  border-color: var(--accent);
+  outline: none;
+}
+.sort-field svg {
+  position: absolute;
+  right: 10px;
+  top: 11px;
+  pointer-events: none;
+}
+.sort-toolbar .icon {
+  width: 36px;
+  color: var(--accent);
+}
+.sort-toolbar .icon:hover {
+  background: #ff996a18;
 }
 .search:focus-within {
   border-color: var(--accent);
@@ -277,10 +323,9 @@ h1 {
 }
 .columns {
   display: grid;
-  grid-template-columns: 34px minmax(0, 2.2fr) minmax(0, 1.25fr) minmax(
-      0,
-      0.85fr
-    ) 50px 32px;
+  grid-template-columns:
+    34px minmax(0, 2.2fr) minmax(0, 1.25fr) minmax(0, 0.85fr)
+    50px 32px;
   align-items: center;
   column-gap: 14px;
   padding: 0 8px;
@@ -345,8 +390,9 @@ h1 {
     hsl(var(--h) 36% 16%)
   );
   color: hsl(var(--h) 60% 82%);
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
   flex: none;
   border-radius: 7px;
   justify-content: center;
@@ -360,8 +406,8 @@ footer {
   background: #1b1b21;
 }
 footer .cover {
-  width: 55px;
-  height: 55px;
+  width: 60px;
+  height: 60px;
   border-radius: 10px;
 }
 footer .cover svg {

@@ -1,11 +1,12 @@
 ﻿const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 const { createReadStream } = require("node:fs");
-const { stat } = require("node:fs/promises");
+const { stat, readFile } = require("node:fs/promises");
 const { Readable } = require("node:stream");
 function backend(root, db, send) {
   let worker;
   const library = new Map();
+  const covers = new Set();
   function scan() {
     if (worker) {
       worker.once("exit", scan);
@@ -21,9 +22,17 @@ function backend(root, db, send) {
         return;
       }
       library.clear();
-      const rows = tracks.map(({ file, size, mtimeMs, ...row }) => {
+      covers.clear();
+      const rows = tracks.map(({ file, size, mtimeMs, cover_path, ...row }) => {
         library.set(row.id, file);
-        return { ...row, ext: path.extname(file).slice(1).toLowerCase() };
+        const cover = cover_path ? path.basename(cover_path) : null;
+        if (cover) covers.add(cover);
+        return {
+          ...row,
+          date_modified: row.date_modified ?? mtimeMs,
+          cover,
+          ext: path.extname(file).slice(1).toLowerCase(),
+        };
       });
       send({ ...state, tracks: rows });
     });
@@ -43,6 +52,25 @@ function backend(root, db, send) {
   async function audio(request) {
     const url = new URL(request.url);
     const id = url.pathname.slice(1);
+    if (
+      url.hostname === "cover" &&
+      /^[a-f0-9]{64}\.jpg$/.test(id) &&
+      covers.has(id)
+    ) {
+      try {
+        const bytes = await readFile(
+          path.join(path.dirname(db), "cover-cache", id),
+        );
+        return new Response(bytes, {
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Cache-Control": "private, max-age=31536000, immutable",
+          },
+        });
+      } catch {
+        return new Response(null, { status: 404 });
+      }
+    }
     let file = library.get(id);
     if (!file || url.hostname !== "track")
       return new Response(null, { status: 404 });

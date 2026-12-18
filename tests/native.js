@@ -3,8 +3,13 @@
   const click = (selector) => document.querySelector(selector).click();
   const result = {};
   try {
-    for (let i = 0; i < 100 && !document.querySelector('[title="God"]'); i++)
+    for (let i = 0; i < 200 && !document.querySelector('[title="God"]'); i++)
       await wait(150);
+    const select = document.querySelector("#track-sort");
+    select.value = "date_modified";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await wait(100);
+    result.sort = JSON.parse(localStorage.trackSort);
     click('[title="God"]');
     await wait(650);
     result.god = [
@@ -36,6 +41,26 @@
       .map(JSON.parse)
       .at(-1).tracks;
     result.songs = rows.length;
+    const dates = new Map(rows.map((t) => [t.id, t.date_modified]));
+    const queue = JSON.parse(localStorage.session).ids.map((id) =>
+      dates.get(id),
+    );
+    result.newestFirst = queue.every(
+      (date, i) => i === 0 || queue[i - 1] >= date,
+    );
+    const item = document.querySelector(".track img");
+    if (item) {
+      item.click();
+      await wait(600);
+      const cover = document.querySelector("footer img");
+      result.art = [
+        item.naturalWidth,
+        item.width,
+        cover?.width,
+        cover?.src === item.src,
+      ];
+      document.querySelector("[aria-label=Pause]")?.click();
+    }
     for (const ext of ["mp3", "m4a", "aac", "flac", "wav", "ogg"]) {
       const song = rows.find((t) => t.ext === ext);
       if (!song) continue;
