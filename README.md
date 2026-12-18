@@ -1,0 +1,92 @@
+# Cadence — offline folder music player
+
+**Double-click [Cadence.lnk](./Cadence.lnk) in File Explorer.** Keep the project together. If you move it, recreate the shortcut with `npm.cmd run shortcut`. This PC already has Node 24 and Microsoft Edge WebView2.
+
+## Using the player
+
+- Choose **English**, **Hindi**, **Gujarati**, **God** or **Krishna** to play that folder. God includes Krishna. The arrow beside God expands/collapses the tree without changing playback. All Songs includes the entire tree.
+- Ctrl+F searches title, artist, album and folder within the selected branch. Clicking a result starts the full folder queue at that song. Esc clears search and closes the queue.
+- The list-plus button plays a song next. The queue icon beside volume opens Now Playing and Up Next. Use arrows to reorder upcoming songs, X to remove, or click a title to jump. Shuffle keeps the current track. Repeat cycles off → all → one. Manual Next skips even in repeat-one.
+- Minimize or close hides the desktop window. Click the orange tray icon to reopen (check Windows tray overflow). Right-click for playback controls or **Quit Cadence**. The sidebar power button also exits. On restart press Play to resume the saved position. Playback time is checkpointed every three seconds and on pause.
+- Media keys and lock-screen metadata use the Chromium Media Session API. Windows decides which active app receives those controls.
+- The default is your home directory plus Music, here `C:\Users\Chirag Vasava\Music`. No original is moved, renamed or edited. Add MP3, M4A, AAC, WAV, FLAC or OGG files and click Rescan Library. Empty branches, playlist files, videos and symbolic links are omitted. Hover over the skipped-files count to see mislabeled HTML/error downloads.
+
+## VS Code setup (PowerShell)
+
+Use 64-bit Windows, Node.js 24 LTS, npm, Windows PowerShell 5.1 and Microsoft Edge WebView2 Evergreen. The Microsoft-signed WebView2 SDK components are included. For a clean setup from the supplied project:
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\Chirag Vasava\Downloads\Personal\Final Projects\Music_Player'
+code .
+npm.cmd ci
+npm.cmd run build
+npm.cmd run shortcut
+npm.cmd run windows
+```
+
+No initialization or installation is needed for the existing built copy. After editing source, quit from the tray and run `npm.cmd start` to rebuild and launch. Dependency installation needs internet once; playback is offline.
+
+```powershell
+npm.cmd test          # scanner, cache, queue and byte-range tests
+npm.cmd run smoke     # muted desktop test using a separate .smoke profile
+npm.cmd run electron  # alternative Electron host
+npm.cmd run package   # Windows x64 Electron folder under release
+```
+
+**Windows Application Control on this PC blocked the unsigned Electron runtime and FFmpeg.** Use the WebView2 shortcut here. No security setting changes are needed. The alternative Electron build is for systems that permit it; keep the executable with its adjacent files. The two hosts have separate playback state and caches.
+
+## Design and storage
+
+The Windows host runs a native WinForms window and tray icon with WebView2. A Node child listens only on 127.0.0.1:47961 under a random per-launch URL and exits when the host closes. The smoke test uses 47962. Electron uses isolated IPC and an ID-only protocol instead. Both share the React UI, Tailwind CSS, TanStack virtualized lists, byte-range streaming and SQLite worker.
+
+The worker returns cached rows first and checks sizes and modification times in the background. It parses only new or changed files, removes stale rows after a complete scan, and retains cached rows on directory read errors. IDs derive from paths, so renames count as new tracks. The Windows cache is under `%LOCALAPPDATA%\Cadence`; Electron uses its userData directory under AppData. Session state is in the host's local storage.
+
+Codec support depends on the contents of each file and the host decoder. The FLAC fallback copies the original compressed audio without optional tags, avoiding malformed cover artwork. Up to three recent fallback copies are retained under decoded. Other unsupported codecs can use FFmpeg if installed and permitted. Normal playback does not require it. Select Next if a damaged file fails. No cloud service or API key is needed.
+
+## Complete project structure
+
+```text
+Music_Player/
+├── Cadence.lnk                   Windows shortcut (generated)
+├── README.md
+├── .gitignore
+├── index.html                    HTML and content security policy
+├── package.json
+├── package-lock.json
+├── desktop/
+│   ├── backend.cjs               worker bridge, ID allowlist and byte ranges
+│   ├── library.mjs               recursive scanner, metadata and SQLite
+│   ├── worker.mjs                indexing thread entry point
+│   ├── decode.cjs                lossless fallback cache
+│   ├── windows.ps1               WebView2 window and tray
+│   ├── shortcut.ps1              shortcut generator
+│   ├── server.cjs                Windows loopback transport
+│   ├── bridge.js                 WebView2 renderer adapter
+│   ├── main.cjs                  Electron window, tray and protocol
+│   ├── preload.cjs               isolated Electron renderer adapter
+│   ├── build.mjs                 esbuild WebAssembly + Tailwind/PostCSS
+│   ├── package.mjs               Electron packaging
+│   ├── icon.ico
+│   └── icon.png
+├── runtime/                      Microsoft.Web.WebView2 1.0.3537.50 (NuGet)
+│   ├── LICENSE.txt
+│   ├── Microsoft.Web.WebView2.Core.dll
+│   ├── Microsoft.Web.WebView2.WinForms.dll
+│   └── WebView2Loader.dll
+├── src/
+│   ├── main.jsx                  tree, search, track list, queue and controls
+│   ├── usePlayer.js              audio, persistence and media keys
+│   ├── queue.mjs                 folder filtering and queue logic
+│   ├── Landscape.jsx             SVG artwork
+│   └── style.css
+├── tests/
+│   ├── player.test.mjs           automated tests
+│   ├── native.js                 muted WebView2 playback checks
+│   └── smoke.cjs                 Electron diagnostic
+├── dist/                         generated index.html, app.js and style.css
+├── release/Cadence-win32-x64/    generated Electron distribution
+├── node_modules/                 installed packages
+└── .smoke/                       temporary local test profile
+```
+
+The smoke profile may contain music metadata, a test screenshot and cached audio. It is excluded from version control and packaging. Do not share your profile or test directory.

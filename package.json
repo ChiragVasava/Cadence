@@ -1,0 +1,36 @@
+{
+  "name": "cadence",
+  "version": "1.0.0",
+  "description": "Offline folder music player",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node desktop/build.mjs",
+    "start": "npm run build && npm run windows",
+    "package": "npm run build && node desktop/package.mjs",
+    "windows": "powershell.exe -NoProfile -STA -File desktop/windows.ps1",
+    "electron": "npm run build && electron .",
+    "shortcut": "powershell.exe -NoProfile -File desktop/shortcut.ps1",
+    "smoke": "npm run build && powershell.exe -NoProfile -STA -File desktop/windows.ps1 -Smoke"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "music-metadata": "^13.6.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@tanstack/react-virtual": "^3.15.3",
+    "electron": "^45.8.2",
+    "esbuild-wasm": "^0.28.2",
+    "lucide-react": "^1.94.0",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^3.4.19"
+  },
+  "productName": "Cadence"
+}
