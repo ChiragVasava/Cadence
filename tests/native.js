@@ -10,6 +10,7 @@
     select.dispatchEvent(new Event("change", { bubbles: true }));
     await wait(100);
     result.sort = JSON.parse(localStorage.trackSort);
+    result.startedPaused = navigator.mediaSession.playbackState !== "playing";
     click('[title="God"]');
     await wait(650);
     result.god = [

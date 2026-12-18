@@ -10,6 +10,6 @@ await packager({
   icon: "desktop/icon.ico",
   ignore: [
     /^\/(runtime|src|tests|release|\.smoke|\.git|\.vscode)(\/|$)/,
-    /^\/(Cadence.lnk|README.md|index.html|desktop\/(package.mjs|build.mjs|.*\.ps1|bridge.js|server.cjs))$/,
+    /^\/((Quit )?Cadence\.lnk|README.md|index.html|desktop\/(package.mjs|build.mjs|.*\.ps1|bridge.js|server.cjs))$/,
   ],
 });

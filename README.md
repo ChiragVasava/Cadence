@@ -2,6 +2,8 @@
 
 **Double-click [Cadence.lnk](./Cadence.lnk) in File Explorer.** Keep the project together. If you move it, recreate the shortcut with `npm.cmd run shortcut`. This PC already has Node 24 and Microsoft Edge WebView2.
 
+**Can't find the player?** Double-click Cadence again to restore its existing window. To stop playback and exit even when hidden, double-click [Quit Cadence.lnk](<./Quit Cadence.lnk>). Closing or minimizing sends Cadence to the notification area and keeps music playing. The Windows host runs under PowerShell and Node.js; do not end unrelated processes in Task Manager.
+
 ## Using the player
 
 - **Sort By** next to search chooses Date Modified, Date Added / Created, Title, Artist, Album or Duration. Dates start newest first and use Windows last-write and creation times, not the date of import. Click the arrow to reverse. Missing tags sort last. The preference survives restarts. Sorting does not interrupt playback or undo queue edits; clicking a track, folder or Play all builds the queue in the chosen order unless Shuffle is on.
@@ -51,6 +53,7 @@ Codec support depends on the contents of each file and the host decoder. The FLA
 ```text
 Music_Player/
 ├── Cadence.lnk                   Windows shortcut (generated)
+├── Quit Cadence.lnk              stop and exit shortcut (generated)
 ├── README.md
 ├── .gitignore
 ├── index.html                    HTML and content security policy
