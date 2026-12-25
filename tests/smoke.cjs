@@ -22,6 +22,8 @@ module.exports = async (win, library, app) => {
       );
     }
     await js(`document.querySelector('button[title="God"]').click()`);
+    await wait(150);
+    await js(`document.querySelector('.hero .primary').click()`);
     await wait(700);
     console.log(
       "GOD",
@@ -30,6 +32,8 @@ module.exports = async (win, library, app) => {
       ),
     );
     await js(`document.querySelector('button[title="God/Krishna"]').click()`);
+    await wait(150);
+    await js(`document.querySelector('.track .contents').click()`);
     await wait(500);
     await js(`document.querySelector('button[title="Queue"]').click()`);
     await wait(400);

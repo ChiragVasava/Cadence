@@ -255,7 +255,6 @@ export function usePlayer() {
     select: (f) => {
       playlists.select(null);
       setFolder(f);
-      start(ordered.filter((t) => inside(t, f)));
     },
     status,
     rescan: () => {

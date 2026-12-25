@@ -11,13 +11,40 @@
     await wait(100);
     result.sort = JSON.parse(localStorage.trackSort);
     result.startedPaused = navigator.mediaSession.playbackState !== "playing";
+    const session = () => JSON.parse(localStorage.session);
+    const queueSnapshot = () => {
+      const { current, ids, original } = session();
+      return JSON.stringify({ current, ids, original });
+    };
+    const position = () =>
+      Number(document.querySelector("[aria-label=Seek]").value);
+    const initial = queueSnapshot();
     click('[title="God"]');
+    await wait(200);
+    result.browsePaused =
+      queueSnapshot() === initial &&
+      navigator.mediaSession.playbackState !== "playing";
+    click(".hero .primary");
     await wait(650);
     result.god = [
       JSON.parse(localStorage.session).ids.length,
       navigator.mediaSession.playbackState,
     ];
+    const playing = queueSnapshot();
+    const elapsed = position();
+    click("nav .tree button");
+    await wait(200);
+    result.browseAll =
+      document.querySelector("h1").textContent === "All Songs" &&
+      queueSnapshot() === playing;
     click('[title="God/Krishna"]');
+    await wait(600);
+    result.browsePlaying =
+      document.querySelector("h1").textContent === "Krishna" &&
+      queueSnapshot() === playing &&
+      position() > elapsed &&
+      navigator.mediaSession.playbackState === "playing";
+    click(".track .contents");
     await wait(750);
     result.krishna = [
       JSON.parse(localStorage.session).ids.length,
@@ -65,7 +92,6 @@
     await wait(150);
     result.search =
       result.search && !search.value && !!document.querySelector(".track");
-    const session = () => JSON.parse(localStorage.session);
     const before = session();
     click('[aria-label="Queue"]');
     await wait(150);
@@ -160,6 +186,7 @@
       saved.ids.every((id, i) => id === session().ids[i]) &&
       session().current === saved.ids[0];
     click('[aria-label="Pause"]');
+    const playlistQueue = queueSnapshot();
     click('[aria-label="Remove from playlist"]');
     await until(
       () => document.querySelectorAll(".track").length === 1,
@@ -177,7 +204,9 @@
       () => document.querySelectorAll(".track").length === 2,
       "Reopen playlist",
     );
-    result.playlistEdit = session().ids.length === result.krishna[0];
+    result.playlistEdit =
+      queueSnapshot() === playlistQueue &&
+      navigator.mediaSession.playbackState !== "playing";
     find('[aria-label="Pause"]')?.click();
     for (const ext of ["mp3", "m4a", "aac", "flac", "wav", "ogg"]) {
       const song = rows.find((t) => t.ext === ext);
@@ -200,6 +229,10 @@
     }
     if (
       !result.startedPaused ||
+      !result.browsePaused ||
+      !result.browseAll ||
+      !result.browsePlaying ||
+      result.god[0] <= result.krishna[0] ||
       !result.newestFirst ||
       !result.search ||
       !result.reorder ||

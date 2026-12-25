@@ -353,7 +353,7 @@ function Player({ p, open, toggleQueue }) {
           <small>
             {p.song
               ? p.song.artist || label(p.song.folder)
-              : "Choose a song or folder"}
+              : "Choose a song or Play all"}
           </small>
         </div>
         {p.song && <Like song={p.song} playlists={p.playlists} />}
