@@ -93,6 +93,92 @@
       ];
       document.querySelector("[aria-label=Pause]")?.click();
     }
+    async function until(check, label) {
+      for (let i = 0; i < 80; i++) {
+        if (check()) return;
+        await wait(50);
+      }
+      throw Error(
+        label +
+          ": " +
+          (document.querySelector("[role=alert]")?.textContent || "timed out"),
+      );
+    }
+    const find = (selector) => document.querySelector(selector);
+    const input = (selector, value) => {
+      const field = find(selector);
+      setValue.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const name = "Smoke " + Date.now();
+    const startId = session().current;
+    if (find("footer .liked")) {
+      click("footer .like");
+      await until(() => !find("footer .liked"), "Reset like");
+    }
+    click("footer .like");
+    await until(() => find("footer .liked"), "Like");
+    click('[title="Open playlist: Favourites"]');
+    await until(() => find(".track.current .liked"), "Favourites");
+    click(".track.current .like");
+    await until(
+      () => !find(".track.current") && !find("footer .liked"),
+      "Unlike",
+    );
+    result.favourites = session().current === startId;
+    click("nav .new-list");
+    await until(
+      () => find('[aria-label="Playlist name"]'),
+      "New playlist dialog",
+    );
+    input("dialog input", name);
+    click("dialog [type=submit]");
+    await until(() => find(".song-picker input"), "Create playlist");
+    input("dialog input[type=text]", "God/Krishna");
+    await wait(150);
+    const picks = document.querySelectorAll(".song-picker input");
+    picks[0].click();
+    picks[1].click();
+    await wait(100);
+    click("dialog [type=submit]");
+    await until(
+      () => !find("dialog") && document.querySelectorAll(".track").length === 2,
+      "Add selected",
+    );
+    click(".track .contents");
+    await until(
+      () =>
+        session().ids.length === 2 &&
+        navigator.mediaSession.playbackState === "playing",
+      "Playlist playback",
+    );
+    const saved = (await window.desktop.playlists({ action: "list" })).find(
+      (l) => l.name === name,
+    );
+    result.playlistPlayback =
+      saved.ids.length === 2 &&
+      saved.ids.every((id, i) => id === session().ids[i]) &&
+      session().current === saved.ids[0];
+    click('[aria-label="Pause"]');
+    click('[aria-label="Remove from playlist"]');
+    await until(
+      () => document.querySelectorAll(".track").length === 1,
+      "Remove song",
+    );
+    click('[title="God/Krishna"]');
+    await wait(400);
+    click('[aria-label="Add to playlist"]');
+    const add = 'dialog [title="Add to ' + name + '"]';
+    await until(() => find(add), "Playlist chooser");
+    click(add);
+    await until(() => !find("dialog"), "Save song");
+    click('[title="Open playlist: ' + name + '"]');
+    await until(
+      () => document.querySelectorAll(".track").length === 2,
+      "Reopen playlist",
+    );
+    result.playlistEdit = session().ids.length === result.krishna[0];
+    find('[aria-label="Pause"]')?.click();
     for (const ext of ["mp3", "m4a", "aac", "flac", "wav", "ogg"]) {
       const song = rows.find((t) => t.ext === ext);
       if (!song) continue;
@@ -118,6 +204,9 @@
       !result.search ||
       !result.reorder ||
       !result.remove ||
+      !result.favourites ||
+      !result.playlistPlayback ||
+      !result.playlistEdit ||
       result.traySkip !== 1 ||
       result.god[1] !== "playing" ||
       result.krishna[1] !== "playing" ||

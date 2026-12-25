@@ -6,6 +6,7 @@ function listen(channel, fn) {
 }
 contextBridge.exposeInMainWorld("desktop", {
   scan: () => ipcRenderer.send("scan"),
+  playlists: (request) => ipcRenderer.invoke("playlists", request),
   window: (action) => ipcRenderer.send("window", action),
   library: (fn) => listen("library", fn),
   transport: (fn) => listen("transport", fn),

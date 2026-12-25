@@ -3,7 +3,7 @@ const { Worker } = require("node:worker_threads");
 const { createReadStream } = require("node:fs");
 const { stat, readFile } = require("node:fs/promises");
 const { Readable } = require("node:stream");
-function backend(root, db, send) {
+function backend(root, db, send, playlistRoot = path.join(root, "Playlists")) {
   let worker;
   const library = new Map();
   const covers = new Set();
@@ -106,6 +106,7 @@ function backend(root, db, send) {
     }
   }
 
-  return { scan, audio, library };
+  const playlists = require("./playlists.cjs")(playlistRoot, library);
+  return { scan, audio, library, playlists };
 }
 module.exports = backend;

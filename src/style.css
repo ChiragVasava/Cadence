@@ -322,10 +322,11 @@ h1 {
   background: #ffb08a;
 }
 .columns {
+  --actions: 96px;
   display: grid;
   grid-template-columns:
     34px minmax(0, 2.2fr) minmax(0, 1.25fr) minmax(0, 0.85fr)
-    50px 32px;
+    50px var(--actions);
   align-items: center;
   column-gap: 14px;
   padding: 0 8px;
@@ -363,6 +364,111 @@ h1 {
 }
 .track .icon {
   color: #94949e;
+}
+.custom-list .columns {
+  --actions: 128px;
+}
+.liked,
+.track .icon.liked,
+.like:enabled:hover {
+  color: var(--accent);
+}
+.playlist-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.new-list {
+  color: var(--accent);
+}
+.playlist-notice {
+  position: fixed;
+  z-index: 3;
+  bottom: 114px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  max-width: 75vw;
+  padding: 10px 18px;
+  color: #24150f;
+  font-weight: 600;
+  border-radius: 22px;
+  background: var(--accent);
+  box-shadow: 0 5px 18px #0006;
+}
+.primary.add-songs {
+  background: #20171bb0;
+  border: 1px solid #ffffff50;
+  color: white;
+}
+.primary.add-songs:hover {
+  background: #493136;
+}
+dialog {
+  width: min(460px, 90vw);
+  margin: auto;
+  color: inherit;
+  border-radius: 16px;
+  background: #1c1c22;
+  border: 1px solid #ffffff20;
+  box-shadow: 0 20px 75px #0009;
+}
+dialog::backdrop {
+  background: #08080bc9;
+}
+dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 22px;
+  max-height: 86vh;
+}
+dialog h2 {
+  font-size: 21px;
+  font-weight: 650;
+}
+dialog p {
+  color: var(--muted);
+  font-size: 13px;
+}
+dialog input[type="text"] {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #101014;
+  border: 1px solid var(--line);
+}
+dialog .playlist-link {
+  padding: 10px;
+  border-radius: 8px;
+}
+dialog .playlist-link:hover {
+  background: #ffffff0d;
+}
+dialog .playlist-link svg {
+  flex: none;
+  width: 18px;
+}
+.song-picker {
+  display: flex;
+  flex-direction: column;
+  height: min(42vh, 360px);
+  min-height: 0;
+}
+.song-picker .qrow {
+  height: 54px;
+  padding: 0 10px;
+  gap: 12px;
+}
+.song-picker input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+dialog [role="alert"] {
+  overflow-wrap: anywhere;
 }
 .current,
 .current:hover {

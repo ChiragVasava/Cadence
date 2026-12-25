@@ -25,10 +25,11 @@ let win,
   tray,
   quitting = false,
   worker;
-const { scan, audio, library } = require("./backend.cjs")(
+const { scan, audio, library, playlists } = require("./backend.cjs")(
   path.join(app.getPath("home"), "Music"),
   path.join(app.getPath("userData"), "library.sqlite"),
   (data) => win.webContents.send("library", data),
+  smoke ? path.resolve(".smoke", "Playlists") : undefined,
 );
 function show() {
   if (!win) return;
@@ -92,6 +93,7 @@ else {
       ]),
     );
     ipcMain.on("scan", scan);
+    ipcMain.handle("playlists", (_, request) => playlists(request));
     ipcMain.on("window", (_, command) => {
       if (command === "hide") win.hide();
       if (command === "maximize")

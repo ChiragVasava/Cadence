@@ -1,5 +1,16 @@
 let receive;
 window.desktop = {
+  async playlists(request) {
+    const response = await fetch("./playlists", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    if (response.status === 413) throw Error("Select fewer songs at a time.");
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    return data;
+  },
   library(fn) {
     receive = fn;
     return () => {

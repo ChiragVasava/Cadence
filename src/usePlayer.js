@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { advance, startQueue, moveNext, inside } from "./queue.mjs";
 import { preference, sortedTracks } from "./sort.mjs";
+import { usePlaylists } from "./usePlaylists";
 
 function read() {
   try {
@@ -44,6 +45,7 @@ export function usePlayer() {
     [sort],
   );
   const ordered = useMemo(() => sortedTracks(tracks, sort), [tracks, sort]);
+  const playlists = usePlaylists(tracks);
   const [status, setStatus] = useState({ busy: true });
   const [folder, setFolder] = useState(saved.folder || "");
   const [ids, setIds] = useState([]);
@@ -57,8 +59,11 @@ export function usePlayer() {
   const ready = useRef(false);
   const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
   const list = useMemo(
-    () => ordered.filter((t) => inside(t, folder)),
-    [ordered, folder],
+    () =>
+      ordered.filter((t) =>
+        playlists.active ? playlists.members.has(t.id) : inside(t, folder),
+      ),
+    [ordered, folder, playlists.active, playlists.members],
   );
   const song = byId.get(current);
   const queue = useMemo(
@@ -241,11 +246,14 @@ export function usePlayer() {
   }, [playing, current]);
   return {
     tracks,
+    ordered,
+    playlists,
     sort,
     setSort,
     list,
     folder,
     select: (f) => {
+      playlists.select(null);
       setFolder(f);
       start(ordered.filter((t) => inside(t, f)));
     },

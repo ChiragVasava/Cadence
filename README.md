@@ -6,6 +6,11 @@
 
 ## Using the player
 
+- Click the **heart** beside a song or in the player to toggle **Favourites**. Open Favourites in the sidebar to see your liked songs.
+- Choose **New playlist**, enter a folder name, then search All Songs and tick one or more tracks. Click **Add selected** to save them. You can also click **+** on any song to add it to a playlist. A check mark means it is already included; click that playlist to remove it.
+- Open a playlist and click a track or **Play all** to play just those songs in the displayed sort order. Use **Add songs** to add more, or **−** to remove a reference. Editing a playlist leaves the current queue and original songs alone.
+- Cadence saves each playlist in `Music\Playlists\<name>\Cadence.m3u8` using absolute paths, not copies. Favourites is created on the first like. Existing standalone playlists are not imported or overwritten. If an original is moved or renamed, its old reference is unavailable until the file returns to its original path and you rescan.
+
 - **Sort By** next to search chooses Date Modified, Date Added / Created, Title, Artist, Album or Duration. Dates start newest first and use Windows last-write and creation times, not the date of import. Click the arrow to reverse. Missing tags sort last. The preference survives restarts. Sorting does not interrupt playback or undo queue edits; clicking a track, folder or Play all builds the queue in the chosen order unless Shuffle is on.
 - Embedded artwork stays offline. On the first updated launch, cached songs appear while the scanner backfills timestamps and artwork. Unchanged files, including songs without covers, skip metadata extraction on later scans. The app shares identical 120 × 120 JPEGs under the profile's cover-cache directory and recreates missing thumbnails on rescan. No original audio files are changed.
 
@@ -60,6 +65,7 @@ Cadence/
 ├── package-lock.json
 ├── desktop/
 │   ├── backend.cjs               worker bridge, ID allowlist and byte ranges
+│   ├── playlists.cjs             named folders and M3U8 references
 │   ├── library.mjs               recursive scanner, metadata and SQLite
 │   ├── covers.mjs                content-hashed JPEG thumbnail cache
 │   ├── worker.mjs                indexing thread entry point
@@ -83,11 +89,15 @@ Cadence/
 │   ├── main.jsx                  tree, search, track list, queue and controls
 │   ├── usePlayer.js              audio, persistence and media keys
 │   ├── queue.mjs                 folder filtering and queue logic
+│   ├── Playlists.jsx             hearts, playlist sidebar and song picker
+│   ├── usePlaylists.js           playlist selection and updates
+│   ├── Virtual.jsx               shared virtualized list
 │   ├── sort.mjs                  natural text, numeric and timestamp sorting
 │   ├── Landscape.jsx             SVG artwork
 │   └── style.css
 ├── tests/
 │   ├── player.test.mjs           automated tests
+│   ├── playlists.test.mjs        storage, persistence and folder validation
 │   ├── art-sort.test.mjs         migration, artwork and ordering tests
 │   ├── native.js                 muted WebView2 playback checks
 │   └── smoke.cjs                 Electron diagnostic

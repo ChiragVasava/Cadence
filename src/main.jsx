@@ -1,6 +1,8 @@
 import React, { useRef, useState, useMemo, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import Virtual from "./Virtual";
+import { Like, PlaylistNav, PlaylistDialog, matches } from "./Playlists";
+import { favourites } from "./usePlaylists";
 import {
   AudioLines,
   ArrowUp,
@@ -30,6 +32,8 @@ import {
   ChevronDown,
   Music2,
   Power,
+  Plus,
+  MinusCircle,
 } from "lucide-react";
 import Landscape from "./Landscape";
 import { usePlayer } from "./usePlayer";
@@ -122,7 +126,7 @@ function SortToolbar({ sort, setSort }) {
     </div>
   );
 }
-function Tree({ p, select }) {
+function Tree({ p, select, openPlaylist, create }) {
   const [closed, collapse] = useState({});
   const root = useMemo(() => {
     const tree = { children: new Map() };
@@ -147,7 +151,7 @@ function Tree({ p, select }) {
       .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
       .map(([name, node]) => {
         const f = node.path,
-          selected = p.folder === f,
+          selected = !p.playlists.active && p.folder === f,
           expanded = !closed[f];
         return (
           <React.Fragment key={f}>
@@ -185,7 +189,11 @@ function Tree({ p, select }) {
     <aside className="flex flex-col min-h-0">
       <nav className="flex-1 overflow-auto">
         <h3>Library</h3>
-        <div className={"tree " + (!p.folder ? "selected" : "")}>
+        <div
+          className={
+            "tree " + (!p.folder && !p.playlists.active ? "selected" : "")
+          }
+        >
           <button
             className="flex flex-1 items-center gap-3"
             onClick={() => select("")}
@@ -194,6 +202,11 @@ function Tree({ p, select }) {
             All Songs<small>{number(p.tracks.length)}</small>
           </button>
         </div>
+        <PlaylistNav
+          playlists={p.playlists}
+          open={openPlaylist}
+          create={create}
+        />
         <h3>Music folders</h3>
         {nodes(root)}
       </nav>
@@ -226,33 +239,6 @@ function Tree({ p, select }) {
   );
 }
 
-function Virtual({ items, height, render, reset }) {
-  const ref = useRef(null);
-  const rows = useVirtualizer({
-    count: items.length,
-    getScrollElement: () => ref.current,
-    estimateSize: () => height,
-    overscan: 6,
-  });
-  useEffect(() => {
-    ref.current.scrollTop = 0;
-  }, [reset]);
-  return (
-    <div className="min-h-0 flex-1 overflow-auto" ref={ref}>
-      <div className="relative" style={{ height: rows.getTotalSize() }}>
-        {rows.getVirtualItems().map(({ index, start }) => (
-          <div
-            key={items[index].id}
-            className="absolute top-0 w-full"
-            style={{ height, transform: "translateY(" + start + "px)" }}
-          >
-            {render(items[index], index)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 function Queue({ p, close }) {
   const upcoming = p.queue.slice(p.index + 1);
   function row(t, i) {
@@ -370,6 +356,7 @@ function Player({ p, open, toggleQueue }) {
               : "Choose a song or folder"}
           </small>
         </div>
+        {p.song && <Like song={p.song} playlists={p.playlists} />}
       </div>
       <div>
         <div className="controls">
@@ -428,22 +415,32 @@ function Player({ p, open, toggleQueue }) {
 }
 function App() {
   const p = usePlayer();
+  const { active, change, saving, error, setError } = p.playlists;
+  const title = active?.name ?? label(p.folder);
+  const [dialog, setDialog] = useState(null);
+  useEffect(() => {
+    if (dialog?.mode === "pick" && !active) setDialog(null);
+  }, [active, dialog]);
+  function show(data) {
+    setError("");
+    setDialog(data);
+  }
+  function openPlaylist(name) {
+    setQuery("");
+    setOpen(false);
+    p.playlists.select(name);
+  }
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const search = useRef(null);
   const results = useMemo(() => {
     const q = query.toLowerCase().trim();
-    return q
-      ? p.list.filter((t) =>
-          [t.title, t.artist, t.album, t.folder].some((s) =>
-            s.toLowerCase().includes(q),
-          ),
-        )
-      : p.list;
+    return q ? p.list.filter((t) => matches(t, q)) : p.list;
   }, [p.list, query]);
   const minutes = Math.floor(p.list.reduce((n, t) => n + t.duration, 0) / 60);
   useEffect(() => {
     function key(e) {
+      if (dialog) return;
       if (e.ctrlKey && e.key === "f") {
         e.preventDefault();
         search.current.focus();
@@ -465,9 +462,9 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   });
   function row(t, i) {
-    const active = p.song?.id === t.id;
+    const current = p.song?.id === t.id;
     return (
-      <div className={"columns track " + (active ? "current" : "")}>
+      <div className={"columns track " + (current ? "current" : "")}>
         <button
           className="contents"
           onClick={() => p.start(p.list, t.id)}
@@ -476,7 +473,7 @@ function App() {
             .join(" · ")}
         >
           <span className="num">
-            {active ? <AudioLines size={17} /> : i + 1}
+            {current ? <AudioLines size={17} /> : i + 1}
           </span>
           <span className="flex gap-3 items-center min-w-0">
             <Cover song={t} />
@@ -490,16 +487,34 @@ function App() {
             {t.duration ? clock(t.duration) : "–:––"}
           </span>
         </button>
-        <Button
-          name="Play next"
-          disabled={active}
-          onClick={() => {
-            p.playNext(t.id);
-            setOpen(true);
-          }}
-        >
-          <ListPlus />
-        </Button>
+        <div className="flex items-center justify-end">
+          <Like song={t} playlists={p.playlists} />
+          <Button
+            name="Add to playlist"
+            onClick={() => show({ mode: "choose", song: t })}
+          >
+            <Plus />
+          </Button>
+          {active && active.name !== favourites && (
+            <Button
+              name="Remove from playlist"
+              disabled={saving}
+              onClick={() => change("remove", active.name, [t.id])}
+            >
+              <MinusCircle />
+            </Button>
+          )}
+          <Button
+            name="Play next"
+            disabled={current}
+            onClick={() => {
+              p.playNext(t.id);
+              setOpen(true);
+            }}
+          >
+            <ListPlus />
+          </Button>
+        </div>
       </div>
     );
   }
@@ -517,7 +532,7 @@ function App() {
             ref={search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={"Search in " + label(p.folder)}
+            placeholder={"Search in " + title}
             aria-label="Search songs"
           />
           {!query && <kbd>Ctrl F</kbd>}
@@ -546,32 +561,53 @@ function App() {
       </header>
       <Tree
         p={p}
+        openPlaylist={openPlaylist}
+        create={() => show({ mode: "new" })}
         select={(f) => {
           setQuery("");
           p.select(f);
         }}
       />
-      <main className="flex flex-col min-w-0 min-h-0 relative">
+      <main
+        className={
+          "flex flex-col min-w-0 min-h-0 relative" +
+          (active && active.name !== favourites ? " custom-list" : "")
+        }
+      >
         <section className="hero">
           <Landscape />
           <div className="relative">
-            <h1 className="truncate">{label(p.folder)}</h1>
+            <h1 className="truncate" title={title}>
+              {title}
+            </h1>
             <p>
-              {number(p.list.length)} songs <span>•</span>{" "}
-              {Math.floor(minutes / 60)} hr {minutes % 60} min
+              {number(p.list.length)} {p.list.length === 1 ? "song" : "songs"}{" "}
+              <span>•</span> {Math.floor(minutes / 60)} hr {minutes % 60} min
+              {!!active?.missing && <> · {active.missing} unavailable</>}
             </p>
-            <button
-              className="primary"
-              disabled={!p.list.length}
-              onClick={() => p.start(p.list)}
-            >
-              <Play size={16} fill="currentColor" />
-              Play all
-            </button>
+            <div className="flex gap-3">
+              <button
+                className="primary"
+                disabled={!p.list.length}
+                onClick={() => p.start(p.list)}
+              >
+                <Play size={16} fill="currentColor" />
+                Play all
+              </button>
+              {active && (
+                <button
+                  className="primary add-songs"
+                  onClick={() => show({ mode: "pick" })}
+                >
+                  <Plus size={16} />
+                  Add songs
+                </button>
+              )}
+            </div>
           </div>
         </section>
-        {(p.error || p.status.error) && (
-          <div role="alert">{p.error || p.status.error}</div>
+        {(p.error || p.status.error || (!dialog && error)) && (
+          <div role="alert">{error || p.error || p.status.error}</div>
         )}
         <div className="columns headings">
           <span>#</span>
@@ -586,19 +622,44 @@ function App() {
             {p.status.busy
               ? "Indexing your music…"
               : query
-                ? "No matching songs in this folder."
-                : "No audio found in your Music folder."}
+                ? "No matching songs."
+                : active
+                  ? active.name === favourites
+                    ? "Click the heart beside a song to save it here."
+                    : "Choose Add songs to fill this playlist."
+                  : "No audio found in your Music folder."}
           </div>
         )}
         <Virtual
           items={results}
           height={56}
           render={row}
-          reset={[p.folder, query, p.sort.key, p.sort.descending].join("|")}
+          reset={[
+            active?.name,
+            p.folder,
+            query,
+            p.sort.key,
+            p.sort.descending,
+          ].join("|")}
         />
         {open && <Queue p={p} close={() => setOpen(false)} />}
       </main>
       <Player p={p} open={open} toggleQueue={() => setOpen(!open)} />
+      {p.playlists.notice && (
+        <div className="playlist-notice truncate" role="status">
+          {p.playlists.notice}
+        </div>
+      )}
+      {dialog && (dialog.mode !== "pick" || active) && (
+        <PlaylistDialog
+          key={dialog.mode}
+          p={p}
+          dialog={dialog}
+          show={show}
+          open={openPlaylist}
+          close={() => show(null)}
+        />
+      )}
     </>
   );
 }

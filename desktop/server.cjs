@@ -11,13 +11,14 @@ fs.mkdirSync(dir, { recursive: true });
 const port = process.argv.includes("--preview") ? 0 : test ? 47962 : 47961;
 const prefix = "/" + randomBytes(24).toString("hex") + "/";
 let output;
-const { scan, audio } = require("./backend.cjs")(
+const { scan, audio, playlists } = require("./backend.cjs")(
   path.join(require("node:os").homedir(), "Music"),
   path.join(dir, "library.sqlite"),
   (data) => {
     output.write(JSON.stringify(data) + "\n");
     if (!data.busy) output.end();
   },
+  test ? path.join(dir, "Playlists") : undefined,
 );
 const html = fs
   .readFileSync("dist/index.html", "utf8")
@@ -54,6 +55,23 @@ const server = http.createServer(async (req, res) => {
         route === "bridge.js" ? "desktop/bridge.js" : "dist/" + route,
       )
       .pipe(res);
+  }
+  if (route === "playlists" && req.method === "POST") {
+    if (req.headers["content-type"] !== "application/json") return fail(415);
+    res.setHeader("Content-Type", "application/json");
+    try {
+      let body = "";
+      req.setEncoding("utf8");
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4 * 1024 * 1024) return fail(413);
+      }
+      const result = await playlists(JSON.parse(body));
+      return res.end(JSON.stringify(result));
+    } catch (e) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: e.message }));
+    }
   }
   if (route === "scan" && req.method === "POST") {
     if (output && !output.writableEnded && !output.destroyed) return fail(409);
