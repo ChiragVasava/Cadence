@@ -179,8 +179,8 @@ export function PlaylistDialog({ p, dialog, close, open, show }) {
           <>
             {mode === "new" ? (
               <p>
-                Creates a folder in Music › Playlists. Your original songs stay
-                where they are.
+                Creates a folder in Cadence’s local app data. Your original
+                songs stay where they are.
               </p>
             ) : (
               <p className="truncate">From All Songs to {active.name}</p>

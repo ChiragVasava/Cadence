@@ -3,7 +3,7 @@ const { Worker } = require("node:worker_threads");
 const { createReadStream } = require("node:fs");
 const { stat, readFile } = require("node:fs/promises");
 const { Readable } = require("node:stream");
-function backend(root, db, send, playlistRoot = path.join(root, "Playlists")) {
+function backend(root, db, send, smoke = false) {
   let worker;
   const library = new Map();
   const covers = new Set();
@@ -106,7 +106,13 @@ function backend(root, db, send, playlistRoot = path.join(root, "Playlists")) {
     }
   }
 
-  const playlists = require("./playlists.cjs")(playlistRoot, library);
+  // Music can be protected by Windows Controlled Folder Access. Keep all
+  // writes next to the working profile database, including in smoke tests.
+  const playlists = require("./playlists.cjs")(
+    path.join(path.dirname(db), "Playlists"),
+    library,
+    smoke ? null : path.join(root, "Playlists"),
+  );
   return { scan, audio, library, playlists };
 }
 module.exports = backend;

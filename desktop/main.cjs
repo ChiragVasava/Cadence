@@ -29,7 +29,7 @@ const { scan, audio, library, playlists } = require("./backend.cjs")(
   path.join(app.getPath("home"), "Music"),
   path.join(app.getPath("userData"), "library.sqlite"),
   (data) => win.webContents.send("library", data),
-  smoke ? path.resolve(".smoke", "Playlists") : undefined,
+  smoke,
 );
 function show() {
   if (!win) return;

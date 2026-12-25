@@ -18,7 +18,7 @@ const { scan, audio, playlists } = require("./backend.cjs")(
     output.write(JSON.stringify(data) + "\n");
     if (!data.busy) output.end();
   },
-  test ? path.join(dir, "Playlists") : undefined,
+  test,
 );
 const html = fs
   .readFileSync("dist/index.html", "utf8")

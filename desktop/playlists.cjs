@@ -26,10 +26,10 @@ async function directory(dir, create) {
     throw Error("Playlist folders must be local directories, not links.");
 }
 
-module.exports = function playlists(base, library) {
-  const file = (name) => path.join(base, name, "Cadence.m3u8");
-  async function read(name, listing = false) {
-    const target = file(name);
+module.exports = function playlists(base, library, legacy = null) {
+  const file = (root, name) => path.join(root, name, "Cadence.m3u8");
+  async function read(root, name, listing = false) {
+    const target = file(root, name);
     const info = await fs.lstat(target);
     if (!info.isFile() || info.isSymbolicLink()) {
       if (listing) return null;
@@ -42,6 +42,21 @@ module.exports = function playlists(base, library) {
     }
     return new Set(data.slice(header.length).split(/\r?\n/).filter(Boolean));
   }
+  // Read old Music playlists without ever creating or updating files there.
+  // A profile copy (even an empty one) takes precedence on subsequent loads.
+  async function previous(name) {
+    if (!legacy || legacy === base) return null;
+    try {
+      for (const dir of [legacy, path.join(legacy, name)]) {
+        const info = await fs.lstat(dir);
+        if (!info.isDirectory() || info.isSymbolicLink()) return null;
+      }
+      return await read(legacy, name, true);
+    } catch (e) {
+      if (["ENOENT", "EACCES", "EPERM"].includes(e.code)) return null;
+      throw e;
+    }
+  }
   async function run({ action, name, ids = [] }) {
     const index = new Map(Array.from(library, ([id, file]) => [file, id]));
     function describe(name, paths) {
@@ -49,32 +64,48 @@ module.exports = function playlists(base, library) {
       return { name, ids, missing: paths.size - ids.length };
     }
     if (action === "list") {
-      const lists = [describe(favourites, new Set())];
-      try {
-        await directory(base, false);
-      } catch (e) {
-        if (e.code === "ENOENT") return lists;
-        throw e;
-      }
-      for (const entry of await fs.readdir(base, { withFileTypes: true })) {
-        if (
-          !entry.isDirectory() ||
-          entry.isSymbolicLink() ||
-          !valid(entry.name)
-        )
-          continue;
+      const lists = new Map([[favourites, describe(favourites, new Set())]]);
+      for (const root of new Set([legacy, base])) {
+        if (!root) continue;
+        let entries;
         try {
-          const paths = await read(entry.name, true);
-          if (!paths) continue;
-          if (entry.name.toLowerCase() === favourites.toLowerCase())
-            lists[0] = describe(favourites, paths);
-          else lists.push(describe(entry.name, paths));
+          const info = await fs.lstat(root);
+          if (!info.isDirectory() || info.isSymbolicLink()) continue;
+          entries = await fs.readdir(root, { withFileTypes: true });
         } catch (e) {
-          // Unrelated folders and files are not Cadence playlists.
-          if (e.code !== "ENOENT") throw e;
+          if (
+            e.code === "ENOENT" ||
+            (root !== base && ["EACCES", "EPERM"].includes(e.code))
+          )
+            continue;
+          throw e;
+        }
+        for (const entry of entries) {
+          if (
+            !entry.isDirectory() ||
+            entry.isSymbolicLink() ||
+            !valid(entry.name)
+          )
+            continue;
+          try {
+            const paths = await read(root, entry.name, true);
+            if (!paths) continue;
+            const label =
+              entry.name.toLowerCase() === favourites.toLowerCase()
+                ? favourites
+                : entry.name;
+            lists.set(label, describe(label, paths));
+          } catch (e) {
+            // Unrelated folders and files are not Cadence playlists.
+            if (
+              e.code !== "ENOENT" &&
+              !(root !== base && ["EACCES", "EPERM"].includes(e.code))
+            )
+              throw e;
+          }
         }
       }
-      return lists;
+      return [...lists.values()];
     }
     if (!valid(name))
       throw Error("Use a valid Windows folder name (1–100 characters).");
@@ -95,7 +126,20 @@ module.exports = function playlists(base, library) {
     await directory(base, true);
     const dir = path.join(base, name);
     let created = false;
-    if (action === "create" || name === favourites) {
+    let paths;
+    try {
+      await directory(dir, false);
+      if (action === "create")
+        throw Error("That folder already exists. Choose a different name.");
+      paths = await read(base, name);
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+      const old = await previous(name);
+      if (action === "create" && old)
+        throw Error("That playlist already exists. Choose a different name.");
+      if (!old && action !== "create" && name !== favourites)
+        throw Error("Playlist not found. Rescan your library and try again.");
+      paths = old ?? new Set();
       try {
         await fs.mkdir(dir);
         created = true;
@@ -106,14 +150,6 @@ module.exports = function playlists(base, library) {
       }
     }
     await directory(dir, false);
-    let paths = new Set();
-    if (!created) {
-      try {
-        paths = await read(name);
-      } catch (e) {
-        if (name !== favourites || e.code !== "ENOENT") throw e;
-      }
-    }
     for (const file of files) {
       if (action === "remove") paths.delete(file);
       else paths.add(file);
@@ -125,10 +161,14 @@ module.exports = function playlists(base, library) {
         header + Array.from(paths, (p) => p + "\r\n").join(""),
         { flag: "wx" },
       );
-      await fs.rename(temp, file(name));
+      await fs.rename(temp, file(base, name));
     } catch (e) {
       await fs.unlink(temp).catch(() => {});
       if (created) await fs.rmdir(dir).catch(() => {});
+      if (["ENOENT", "EACCES", "EPERM"].includes(e.code))
+        throw Error(
+          "Cannot save the playlist. Check write access to " + base + ".",
+        );
       throw e;
     }
     return describe(name, paths);

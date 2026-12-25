@@ -12,6 +12,7 @@ import {
 import path from "node:path";
 import os from "node:os";
 import playlists from "../desktop/playlists.cjs";
+import backend from "../desktop/backend.cjs";
 import { scan } from "../desktop/library.mjs";
 
 async function setup(t) {
@@ -24,6 +25,54 @@ async function setup(t) {
   ]);
   return { root, base, library, run: playlists(base, library) };
 }
+
+test("normal launches save in the profile even with an empty protected Music favourites folder", async (t) => {
+  const { root, base, library } = await setup(t);
+  const profile = path.join(root, "profile");
+  await mkdir(profile);
+  const legacy = path.join(base, "Favourites");
+  await mkdir(legacy, { recursive: true });
+  const launch = () => {
+    const app = backend(root, path.join(profile, "library.sqlite"), () => {});
+    for (const [id, file] of library) app.library.set(id, file);
+    return app.playlists;
+  };
+  const run = launch();
+  await run({ action: "add", name: "Favourites", ids: ["a"] });
+  await run({ action: "create", name: "Road trip", ids: ["b"] });
+  assert.deepEqual(await readdir(legacy), []);
+  assert.deepEqual(await readdir(base), ["Favourites"]);
+  assert.deepEqual(
+    await readdir(path.join(profile, "Playlists")).then((names) =>
+      names.sort(),
+    ),
+    ["Favourites", "Road trip"],
+  );
+  assert.deepEqual(await launch()({ action: "list" }), [
+    { name: "Favourites", ids: ["a"], missing: 0 },
+    { name: "Road trip", ids: ["b"], missing: 0 },
+  ]);
+});
+
+test("edits preserve old Music manifests and empty profile playlists override old songs", async (t) => {
+  const { root, base, library, run } = await setup(t);
+  const name = "Old mix";
+  await run({ action: "create", name, ids: ["a", "b"] });
+  const local = path.join(root, "Local");
+  const update = playlists(local, library, base);
+  assert.deepEqual(
+    await update({ action: "list" }),
+    await run({ action: "list" }),
+  );
+  await assert.rejects(update({ action: "create", name }), /already exists/);
+  assert.deepEqual((await update({ action: "remove", name, ids: ["a"] })).ids, [
+    "b",
+  ]);
+  await update({ action: "remove", name, ids: ["b"] });
+  const restarted = playlists(local, library, base);
+  assert.deepEqual((await restarted({ action: "list" }))[1].ids, []);
+  assert.deepEqual((await run({ action: "list" }))[1].ids, ["a", "b"]);
+});
 
 test("real scan IDs round trip through playlist folders without copying or modifying originals", async (t) => {
   const { root, base } = await setup(t);
